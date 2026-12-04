@@ -1,65 +1,85 @@
 # BJJEventOS - API REST para Gerenciamento de Campeonatos de Jiu-Jitsu
 
-Plataforma RESTful especializada na gestão de torneios de Jiu-Jitsu (padrão IBJJF/CBJJ), desenvolvida por **Maria Luiza** em **Python 3.12**, **FastAPI**, **SQLAlchemy** e **PostgreSQL / SQLite**.
+Plataforma RESTful para gestão de torneios de Jiu-Jitsu (padrão IBJJF/CBJJ), desenvolvida por **Maria Luiza** em **Python 3.12**, **FastAPI**, **SQLAlchemy** e **PostgreSQL / SQLite**.
+
+> **Live no render:** https://bjjeventos-api.onrender.com/docs
+> **Status:** 18/18 testes passando ✅
 
 ---
 
-## 🥋 Perfis de Acesso e Matriz RBAC
+## 🎯 O que o sistema faz
 
-- **Admin (admin):** Controle global do sistema, credenciamento de organizadores, visualização irrestrita de usuários e exclusão de eventos.
-- **Organizador (organizador):** Cadastro de torneios, definição de tatames, encerramento da checagem geral, geração de chaves de luta e lançamento de placares.
-- **Atleta (atleta):** Gestão da própria ficha biométrica (Faixa, Peso, Idade, Academia/Equipe), consulta de eventos, inscrição por categoria (Peso e Absoluto) e acompanhamento de chaves.
+Centraliza o ciclo do campeonato: cria evento, cadastra categorias, ficha do atleta, checagem geral, valida peso limite, gera chave com isolamento de equipe e lança placar.
 
-### Matriz de Permissões e Proteção de Endpoints
+**Regras de negócio:**
+- **RN01** - E-mail único no cadastro
+- **RN04** - Bloqueia inscrição se o atleta estiver acima do peso limite. Ex: 95kg não entra em Leve (76kg)
+- **RN07** - Veto a inscrição duplicada na mesma categoria
+- **RN10** - Mesma equipe em lados opostos da chave, só se enfrentam na final
 
-| Método e Rota | Quem pode | Sem token | Perfil incompatível |
-| --- | --- | --- | --- |
-| POST `/api/v1/usuarios` | Público | - | - |
-| POST `/api/v1/auth/login` | Público | - | - |
-| GET `/api/v1/usuarios/me` | admin, organizador, atleta | 401 | - |
-| GET `/api/v1/usuarios` | Exclusivo admin | 401 | 403 |
-| POST `/api/v1/atleta/perfil` | Exclusivo atleta | 401 | 403 |
-| PUT `/api/v1/atleta/perfil` | Exclusivo atleta | 401 | 403 |
-| POST `/api/v1/eventos` | Organizador / Admin | 401 | 403 |
-| POST `/api/v1/eventos/{id}/categorias` | Organizador / Admin | 401 | 403 |
-| POST `/api/v1/inscricoes` | Exclusivo atleta | 401 | 403 |
-| PUT `/api/v1/lutas/{id}/resultado` | Organizador / Admin | 401 | 403 |
+**Categorias IBJJF:**
+- **Peso:** Galo, Pluma, Pena, Leve, Médio, Meio-Pesado, Pesado, Super-Pesado, Pesadíssimo, Absoluto
+- **Idade:** Adulto (18-29), Master 1 (30-35), Master 2 (36-40), Master 3 (41-45), Master 4 (46-50), Master 5 (51-55), Master 6+ (56+)
+- **Modalidade:** Gi / No-Gi
+- **Faixa:** Branca, Cinza, Amarela, Laranja, Verde, Azul, Roxa, Marrom, Preta
 
-### Credenciais dos Perfis de Teste (Swagger UI)
+---
 
-- **Administrador (admin):** admin@bjj.com / adminPassword123
-- **Organizador (organizador):** organizador@bjj.com / orgPassword123
-- **Atleta Competidor (atleta):** atleta@bjj.com / atletaPassword123
+## 👥 Perfis de Acesso e Matriz RBAC
+
+- **Admin (admin):** Controle global, lista todos os usuários.
+- **Organizador (organizador):** Cria evento/categoria, gera chaves, lança placar.
+- **Atleta (atleta):** Preenche a própria ficha, se inscreve, consulta eventos/chaves.
+
+| Verbo | Endpoint | Descrição | Perfis Permitidos | Sem Token | Perfil Errado |
+| :--- | :--- | :--- | :---: | :---: | :---: |
+| `POST` | `/api/v1/usuarios` | Cadastro de usuário | **Público** | N/A | N/A |
+| `POST` | `/api/v1/auth/login` | Login e JWT | **Público** | N/A | N/A |
+| `GET` | `/api/v1/usuarios/me` | Dados da própria conta | `admin`, `organizador`, `atleta` | **`401`** | N/A |
+| `GET` | `/api/v1/usuarios` | Listar usuários | Exclusivo **`admin`** | **`401`** | **`403`** |
+| `POST` | `/api/v1/atleta/perfil` | Ficha biométrica | Exclusivo **`atleta`** | **`401`** | **`403`** |
+| `PUT` | `/api/v1/atleta/perfil` | Atualizar ficha | Exclusivo **`atleta`** | **`401`** | **`403`** |
+| `POST` | `/api/v1/eventos` | Cadastrar campeonato | **`organizador`**, **`admin`** | **`401`** | **`403`** |
+| `POST` | `/api/v1/eventos/{id}/categorias` | Cadastrar categoria | **`organizador`**, **`admin`** | **`401`** | **`403`** |
+| `POST` | `/api/v1/inscricoes` | Inscrição | Exclusivo **`atleta`** | **`401`** | **`403`** |
+| `PUT` | `/api/v1/lutas/{id}/resultado` | Lançar placar | **`organizador`**, **`admin`** | **`401`** | **`403`** |
+
+**401** = sem token ou token inválido. **403** = token válido, mas perfil sem permissão.
+
+---
+
+## 🔑 Credenciais de Teste no Swagger UI (`/docs`)
+
+- **Administrador:** `admin@bjj.com` / `adminPassword123`
+- **Organizador:** `org@bjj.com` / `orgPassword123`
+- **Atleta:** `buchecha@bjj.com` / `atletaPassword123`
 
 ---
 
 ## ✨ Funcionalidades
 
-- Cadastro e autenticação de usuários com JWT
-- Controle de acesso por perfil (Admin, Organizador, Atleta)
-- Cadastro de atletas com faixa, peso, idade e academia
-- Criação e gerenciamento de eventos e categorias
-- Inscrição de atletas por categoria (Peso e Absoluto)
-- Geração de chaves de lutas
-- Lançamento de placares e resultados
+- Cadastro e login com JWT
+- RBAC por perfil (Admin, Organizador, Atleta)
+- Ficha biométrica: faixa, peso, idade, academia/equipe
+- Eventos e categorias (Peso e Absoluto)
+- Inscrição com validação de peso (RN04) e duplicidade (RN07)
+- Geração de chaves com separação de equipe (RN10)
+- Lançamento de placar e vencedor
+- Erros padronizados em JSON: `{ status_code, erro, mensagem, timestamp }`
 
 ---
 
 ## 🛠️ Tecnologias
 
-- Python 3.12
-- FastAPI
-- Uvicorn
-- SQLAlchemy
-- Pydantic / Pydantic Settings
-- Alembic
-- PyJWT
-- Passlib + Bcrypt
-- Python-Multipart
-- Pytest + HTTPX
-- PostgreSQL / SQLite
+- Python 3.12, FastAPI, Uvicorn
+- SQLAlchemy 2.0, Alembic, Pydantic v2 / pydantic-settings
+- PyJWT (HS256), Passlib + PBKDF2-HMAC-SHA256
+- Python-Multipart, Pytest + HTTPX
+- PostgreSQL (prod) / SQLite (dev e testes)
+- Docker, Render.com
 
 ---
+
 
 ## ⚙️ Como Executar no seu PC (Windows)
 
@@ -152,20 +172,6 @@ git clone https://github.com/MariaLu1725/BJJEventOS.git
 cd BJJEventOS/bjjeventos-api
 ---
 
-## 📡 Principais Endpoints
-Método | Rota | Descrição
-POST | `/api/v1/auth/login` | Login e geração do token JWT
-POST | `/api/v1/usuarios` | Cadastro de novo usuário
-GET | `/api/v1/usuarios/me` | Dados do usuário logado
-GET | `/api/v1/usuarios` | Listar usuários (Admin)
-POST | `/api/v1/atleta/perfil` | Criar perfil de atleta
-PUT | `/api/v1/atleta/perfil` | Atualizar perfil de atleta
-GET | `/api/v1/eventos` | Listar eventos
-POST | `/api/v1/eventos` | Criar novo evento
-POST | `/api/v1/eventos/{id}/categorias` | Criar categoria do evento
-POST | `/api/v1/inscricoes` | Criar inscrição
-PUT | `/api/v1/lutas/{id}/resultado` | Lançar resultado da luta
-Veja todas as rotas completas em: `/docs`
 
 ---
 
@@ -175,28 +181,45 @@ bjjeventos-api/
 │   ├── core/
 │   │   ├── config.py
 │   │   ├── deps.py
+│   │   ├── exceptions.py
 │   │   └── security.py
 │   ├── models/
-│   │   ├── atleta.py
-│   │   ├── categoria.py
-│   │   ├── evento.py
-│   │   ├── inscricao.py
-│   │   ├── luta.py
+│   │   ├── usuario.py
 │   │   ├── perfil_atleta.py
-│   │   └── usuario.py
-│   ├── routers/
+│   │   ├── evento.py
+│   │   ├── categoria.py
+│   │   ├── inscricao.py
+│   │   └── luta.py
+│   ├── schemas/
+│   │   ├── usuario.py
 │   │   ├── atleta.py
+│   │   ├── evento.py
+│   │   ├── categoria.py
+│   │   ├── inscricao.py
+│   │   └── luta.py
+│   ├── services/
+│   │   ├── usuario_service.py
+│   │   ├── atleta_service.py
+│   │   ├── evento_service.py
+│   │   ├── inscricao_service.py
+│   │   └── luta_service.py
+│   ├── routers/
 │   │   ├── auth.py
+│   │   ├── usuarios.py
+│   │   ├── atleta.py
 │   │   ├── eventos.py
 │   │   ├── inscricoes.py
-│   │   └── usuarios.py
-│   ├── schemas/
-│   │   ├── __init__.py
-│   │   └── database.py
+│   │   └── lutas.py
+│   ├── database.py
 │   └── main.py
 ├── tests/
+│   ├── conftest.py
+│   └── test_api.py
 ├── .env.example
+├── .gitignore
+├── Dockerfile
 ├── requirements.txt
+├── run_tests.py
 └── README.md
 ---
 
