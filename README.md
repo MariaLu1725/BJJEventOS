@@ -2,7 +2,7 @@
 
 Plataforma RESTful para gestão de torneios de Jiu-Jitsu (padrão IBJJF/CBJJ), desenvolvida por **Maria Luiza** em **Python 3.12**, **FastAPI**, **SQLAlchemy** e **PostgreSQL / SQLite**.
 
-> **Live no render:** https://bjjeventos-api.onrender.com/docs
+> **Live no render:** [https://bjjeventos-api.onrender.com/docs](https://bjjeventos.onrender.com)
 > **Status:** 18/18 testes passando ✅
 
 ---
